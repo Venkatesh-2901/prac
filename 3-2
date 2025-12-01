@@ -1,0 +1,140 @@
+# Project: Java Docker Calculator
+
+This single-file Java project builds a simple interactive console calculator and runs it inside a Docker container.
+
+---
+
+## Files
+
+1. `Calculator.java` - main Java program
+2. `Dockerfile` - builds the image and compiles the Java file
+3. `README.md` - build & run instructions
+
+---
+
+// Calculator.java
+
+import java.util.Scanner;
+
+public class Calculator {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.println("Simple Java Calculator (in Docker)");
+
+        while (true) {
+            System.out.println("\nChoose operation:");
+            System.out.println("1) Add");
+            System.out.println("2) Subtract");
+            System.out.println("3) Multiply");
+            System.out.println("4) Divide");
+            System.out.println("5) Modulus");
+            System.out.println("0) Exit");
+            System.out.print("Enter choice: ");
+
+            int choice;
+            try {
+                choice = Integer.parseInt(sc.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input — enter a number.");
+                continue;
+            }
+
+            if (choice == 0) {
+                System.out.println("Goodbye!");
+                break;
+            }
+
+            if (choice < 0 || choice > 5) {
+                System.out.println("Invalid choice. Try again.");
+                continue;
+            }
+
+            double a, b;
+            try {
+                System.out.print("Enter first number: ");
+                a = Double.parseDouble(sc.nextLine().trim());
+                System.out.print("Enter second number: ");
+                b = Double.parseDouble(sc.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid number input. Try again.");
+                continue;
+            }
+
+            switch (choice) {
+                case 1:
+                    System.out.println("Result: " + (a + b));
+                    break;
+                case 2:
+                    System.out.println("Result: " + (a - b));
+                    break;
+                case 3:
+                    System.out.println("Result: " + (a * b));
+                    break;
+                case 4:
+                    if (b == 0) System.out.println("Error: Division by zero.");
+                    else System.out.println("Result: " + (a / b));
+                    break;
+                case 5:
+                    if (b == 0) System.out.println("Error: Modulus by zero.");
+                    else System.out.println("Result: " + (a % b));
+                    break;
+                default:
+                    System.out.println("Unknown operation.");
+            }
+        }
+
+        sc.close();
+    }
+}
+
+---
+
+# Dockerfile
+
+```
+# Use a small OpenJDK image that contains javac
+FROM openjdk:17-jdk-alpine
+
+# Create app directory
+WORKDIR /app
+
+# Copy source
+COPY Calculator.java /app/
+
+# Compile at build time
+RUN javac Calculator.java
+
+# Interactive terminal by default
+ENTRYPOINT ["java", "Calculator"]
+```
+
+---
+
+# README.md
+
+```
+Project: Java Docker Calculator
+
+Files included:
+ - Calculator.java
+ - Dockerfile
+
+Build the Docker image (run in the project folder containing the files):
+
+  docker build -t java-calculator .
+
+Run the app interactively (allocates a TTY so Scanner works):
+
+  docker run -it --rm java-calculator
+
+Notes:
+ - Use `-it` so the container has an interactive terminal (required for Scanner input).
+ - `--rm` removes the container after exit.
+ - To develop locally without rebuilding each time, mount the file into the container and run the java command directly:
+
+  docker run -it --rm -v "${PWD}:/app" -w /app openjdk:17-jdk-alpine sh -c "javac Calculator.java && java Calculator"
+
+Optional enhancements:
+ - Convert to a Maven project for multi-file/class support.
+ - Add a simple GUI (Swing/JavaFX) and expose VNC or run natively.
+ - Create a multi-stage Dockerfile that produces a smaller runtime image.
